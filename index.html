@@ -469,8 +469,9 @@ function summP(rows){var by={},n=rows.length,pu=0,sgt=0;rows.forEach(function(r)
 function puttTbl(sm,tot){return'<div class="sc"><table><tr><th>Dist.</th><th>Essais</th><th>1 putt</th><th>Moy.</th><th>SG</th><th>SG/putt</th></tr>'+sm.by.map(function(b){return"<tr><td><b>"+dsp(b.d)+"</b></td><td>"+b.n+"</td><td>"+fmt(b.one/b.n*100,0)+"%</td><td>"+fmt(b.pu/b.n,2)+'</td><td class="'+sgc(b.sg)+'"><b>'+sg(b.sg)+'</b></td><td class="'+sgc(b.sg)+'">'+sg(b.sg/b.n)+"</td></tr>"}).join("")+(tot?'<tr><td><b>Total</b></td><td><b>'+sm.n+"</b></td><td></td><td>"+fmt(sm.pu/sm.n,2)+'</td><td class="'+sgc(sm.sg)+'"><b>'+sg(sm.sg)+'</b></td><td class="'+sgc(sm.sg)+'">'+sg(sm.sg/sm.n)+"</td></tr>":"")+"</table></div>"}
 function puttV(){
   if(!S.pd)S.pd=loadPd();if(!S.pu)S.pu="m";
-  var P=S.player,pd=S.pd,sm=summP(pd.rows),h=segH("pmode",S.pm||"free",[["free","Libre"]].concat(PTK.map(function(k){return[k,PT[k].n]})));
+  var P=S.player,pd=S.pd,sm=summP(pd.rows),h=segH("pmode",S.pm||"free",[["free","Libre"]].concat(PTK.map(function(k){return[k,PT[k].n]})).concat([["bpd","Break"]]));
   var CH=S.pu=="ft"?[3,5,8,10,15,20,30,40].map(function(f){return+(f/3.28084).toFixed(2)}):[1,2,3,5,8,10,12,15,20,25];
+  if(S.pm=="bpd")return h+bpV();
   if(S.pm&&S.pm!="free")h+=ptestH();else{h+='<div class="card"><h2>Séance de putting · '+P+'</h2><div class="dim" style="font-size:12px;margin-bottom:8px">1) Choisis la distance. 2) Touche le nombre de putts joués. Le strokes gained se calcule tout seul.</div>'+
   segH("punit",S.pu,[["m","Mètres"],["ft","Pieds"]])+
   '<div class="row" style="flex-wrap:wrap;overflow:visible">'+CH.map(function(m){return'<button class="chip'+(Math.abs(pd.d-m)<.01?" on":"")+'" data-act="pdist" data-v="'+m+'">'+dsp(m)+"</button>"}).join("")+"</div>"+
@@ -627,10 +628,10 @@ function exoV(){
   if(!list.length)return h+'<div class="card dim">'+(all.length?"Aucun exercice dans ce filtre.":"Aucun exercice pour l\'instant. Touche « ＋ Nouveau » pour ajouter le premier.")+"</div>";
   var cur="";list.forEach(function(x){if(f=="all"&&x.sec!=cur){cur=x.sec;h+='<h3 style="margin:16px 0 8px;color:'+secCol(cur)+'">'+esc(cur)+"</h3>"}h+=exoCard(x)});
   return h}
-function mesV(){return segH("mseg",S.mes,[["res","Résultats"],["speed","Vitesse"],["tests","Fiches"],["putt","Putting"],["drive","Drives"],["wedge","Wedges"],["bpd","Break"]])+(S.mes=="res"?resV():S.mes=="tests"?testsV():S.mes=="putt"?puttV():S.mes=="drive"?driveV():S.mes=="wedge"?wedgeV():S.mes=="bpd"?bpV():speedV())}
+function mesV(){return segH("mseg",S.mes,[["res","Résultats"],["speed","Vitesse"],["tests","Fiches"],["putt","Putting"],["drive","Drives"],["wedge","Wedges"]])+(S.mes=="res"?resV():S.mes=="tests"?testsV():S.mes=="putt"?puttV():S.mes=="drive"?driveV():S.mes=="wedge"?wedgeV():speedV())}
 function jourV(){return segH("jseg",S.jr,[["tech","Technique"],["notes","Notes"]])+(S.jr=="notes"?notesV():techV())}
 function fabH(){
-  if(S.tab=="data"||S.tab=="exo"||(S.tab=="mes"&&(S.mes=="drive"||S.mes=="wedge"||S.mes=="bpd"||(S.mes=="putt"&&S.pm&&S.pm!="free"))))return"";
+  if(S.tab=="data"||S.tab=="exo"||(S.tab=="mes"&&(S.mes=="drive"||S.mes=="wedge"||(S.mes=="putt"&&S.pm&&S.pm!="free"))))return"";
   var h='<button class="fab" data-act="fab" aria-label="Ajouter">+</button>';
   if(!S.fab)return h;
   var K=isPl()?[["speed","Vitesse"],["tests","Test"]]:[["speed","Vitesse"],["tests","Test"],["tech","Technique"],["notes","Note"],["vid","Vidéo"]],k=S.fab,td=new Date().toISOString().slice(0,10),f="";
@@ -761,7 +762,7 @@ function notesV(){
 function themeCard(){var v=null;try{v=localStorage.getItem("gp_theme")}catch(e){}return'<div class="card"><h2>Apparence</h2>'+segH("theme",v||"auto",[["auto","Auto"],["light","Clair"],["dark","Sombre"]])+'<div class="dim" style="font-size:12px;margin-top:8px">Auto suit le réglage de l\'iPad (clair le jour, sombre le soir).</div></div>'}
 function dataV(){
   return synCard()+themeCard()+coachCodes()+'<div class="card"><h2>Sauvegarde</h2><p style="font-size:13px">Télécharge les données dans un fichier (les vidéos restent sur l\'appareil, elles ne sont pas incluses).</p><button class="pri" data-act="export">Exporter la sauvegarde</button></div>'+
-  '<div class="card"><h2>Importer</h2><p style="font-size:13px">Fichier de sauvegarde de cette application <b>ou</b> de l\'ancien dashboard (compétitions + vitesses). Les données existantes sont conservées, les doublons ignorés.</p><input type="file" id="imp"></div>'+'<div class="card"><h2>Calendriers 2027</h2><p style="font-size:13px">Charge les calendriers prévisionnels 2027 des 4 joueurs dans l\'onglet Calendrier (sans doublon si tu le refais).</p><button class="pri" data-act="loadcal">Charger les calendriers 2027</button></div>'+'<div class="card"><h2>Import par copier-coller</h2><div class="dim" style="font-size:11px;margin-bottom:6px">Version 45</div><p style="font-size:13px">Si le choix de fichier ne marche pas : copie tout le contenu du fichier de données, colle-le ici, puis valide.</p><textarea id="pastebox" placeholder="Colle ici le contenu du fichier…" style="margin-bottom:8px"></textarea><button class="pri" data-act="paste">Importer le texte collé</button></div>'
+  '<div class="card"><h2>Importer</h2><p style="font-size:13px">Fichier de sauvegarde de cette application <b>ou</b> de l\'ancien dashboard (compétitions + vitesses). Les données existantes sont conservées, les doublons ignorés.</p><input type="file" id="imp"></div>'+'<div class="card"><h2>Calendriers 2027</h2><p style="font-size:13px">Charge les calendriers prévisionnels 2027 des 4 joueurs dans l\'onglet Calendrier (sans doublon si tu le refais).</p><button class="pri" data-act="loadcal">Charger les calendriers 2027</button></div>'+'<div class="card"><h2>Import par copier-coller</h2><div class="dim" style="font-size:11px;margin-bottom:6px">Version 46</div><p style="font-size:13px">Si le choix de fichier ne marche pas : copie tout le contenu du fichier de données, colle-le ici, puis valide.</p><textarea id="pastebox" placeholder="Colle ici le contenu du fichier…" style="margin-bottom:8px"></textarea><button class="pri" data-act="paste">Importer le texte collé</button></div>'
 }
 function render(){
   var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.closest("form")&&!pending){pending=true;return}
@@ -809,7 +810,7 @@ wdundo:function(){S.wd=S.wd||loadWd();S.wd.pop();saveWd()},wdclr:function(){S.wd
 wdfin:function(){S.wd=S.wd||loadWd();if(S.wd.length<WT.length)return;var P=S.player;save("wdg","all",items("wdg","all").concat([{id:uid(),player:P,date:new Date().toISOString().slice(0,10),rows:S.wd.slice()}]));S.wd=[];saveWd();S.msg="Test wedges enregistré ("+P+")."},
 delwdg:function(e){save("wdg","all",items("wdg","all").filter(function(x){return x.id!=e.v}))},
 xnew:function(){keepX();if(S.xadd){S.xadd=null;S.xim=null;S.xf=null}else{S.xadd="new";S.xim=[];S.xf=null}},xcancel:function(){S.xadd=null;S.xim=null;S.xf=null},
-xs:function(e){S.xs=e.v},xth:function(e){S.xth=e.v},xgo:function(e){S.tab="mes";S.mes=e.v;window.scrollTo(0,0)},xt:function(e){S.xt=e.v},xo:function(e){S.xo=S.xo==e.v?null:e.v;S.xdl=null},
+xs:function(e){S.xs=e.v},xth:function(e){S.xth=e.v},xgo:function(e){S.tab="mes";S.mes=e.v=="bpd"?"putt":e.v;if(e.v=="bpd")S.pm="bpd";window.scrollTo(0,0)},xt:function(e){S.xt=e.v},xo:function(e){S.xo=S.xo==e.v?null:e.v;S.xdl=null},
 xedit:function(e){var x=exoAll().filter(function(y){return y.id==e.v})[0];if(!x)return;S.xadd=x.id;S.xim=(x.imgs||[]).slice();S.xf=null;window.scrollTo(0,0)},
 xrmimg:function(e){keepX();(S.xim||[]).splice(+e.v,1)},
 xdel:function(e){if(S.xdl!=e.v){S.xdl=e.v;return}save("exo",e.v,[]);S.xdl=null;S.xo=null;S.msg="Exercice supprimé."},
