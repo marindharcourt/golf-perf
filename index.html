@@ -571,32 +571,28 @@ function bpV(){
     h+='<div class="card sc"><h2>Tests enregistrés</h2><table><tr><th>Date</th><th>Sens</th><th>Temps</th><th></th></tr>'+hist.map(function(x){return"<tr><td>"+fd(x.date)+"</td><td>"+(BPD[x.dir]||"—")+"</td><td><b>"+bpT(x.sec*1000)+'</b></td><td><button class="x" data-act="delbpd" data-v="'+x.id+'">✕</button></td></tr>'}).join("")+"</table></div>"}
   if(b.run)bpLoop();
   return h}
-/* ===== ZONES 6-9-12 ft : 3 séries de 10 putts, 1 point si dans la zone ===== */
-var ZD=[6,9,12],ZN=10;
-function loadZn(){try{var j=JSON.parse(localStorage.getItem("gp_zn"));if(Array.isArray(j))return j}catch(e){}return[]}
-function saveZn(){try{localStorage.setItem("gp_zn",JSON.stringify(S.zn))}catch(e){}}
-function znSum(rows){var by=[0,0,0],n=[0,0,0];rows.forEach(function(v,i){var k=Math.floor(i/ZN);if(k<3){n[k]++;by[k]+=v?1:0}});return{by:by,n:n,tot:by[0]+by[1]+by[2],cnt:rows.length}}
+/* ===== ZONES 6-9-12 ft : score total sur 30 ===== */
+var ZMAX=30;
+function znTot(x){if(x.tot!=null)return+x.tot;var t=0;(x.rows||[]).forEach(function(v){t+=v?1:0});return t}
 function znV(){
-  S.zn=S.zn||loadZn();var P=S.player,r=S.zn,i=r.length,h="",sm=znSum(r),tot=ZN*3,done=i>=tot,st=Math.min(2,Math.floor(i/ZN));
-  h+='<div class="card"><h2>Zones 6-9-12 ft · '+P+'</h2><div class="dim" style="font-size:12px;margin-bottom:8px">3 séries de 10 putts. 1 point par putt qui finit dans la zone ET passe entre les billes. Note sur 30.</div>'+
-  '<div style="height:6px;background:var(--input);border-radius:6px;margin:8px 0"><div style="height:6px;border-radius:6px;background:var(--accent,#2f9bb5);width:'+Math.min(100,i/tot*100)+'%"></div></div>';
-  if(done)h+='<div style="text-align:center;margin:14px 0"><div class="dim" style="font-size:12px">Test terminé</div><div style="font-size:44px;font-weight:700">'+sm.tot+' / '+tot+'</div></div>';
-  else h+='<div style="text-align:center;margin:6px 0 10px"><div class="dim" style="font-size:12px">Série '+(st+1)+' / 3 · putt '+(i%ZN+1)+' / '+ZN+'</div><div style="font-size:30px;font-weight:700;margin:4px 0">Vise le faux-trou à '+ZD[st]+' ft</div><div class="dim" style="font-size:13px">Zone : entre '+ZD[st]+' et '+(ZD[st]+3)+' ft, entre les billes</div></div>'+
-  '<div style="display:flex;gap:8px"><button class="pri" data-act="znadd" data-v="1" style="flex:1;padding:20px 8px;font-size:17px">Dans la zone</button><button class="ghost" data-act="znadd" data-v="0" style="flex:1;padding:20px 8px;font-size:17px">Raté</button></div>';
-  if(i){h+='<div class="sc"><table style="margin-top:12px"><tr><th>Série</th><th>Putts</th><th>Points</th></tr>'+[0,1,2].map(function(k){return sm.n[k]?"<tr><td><b>"+ZD[k]+" ft</b></td><td>"+sm.n[k]+" / "+ZN+"</td><td><b>"+sm.by[k]+"</b></td></tr>":""}).join("")+"<tr><td><b>Total</b></td><td>"+i+" / "+tot+"</td><td><b>"+sm.tot+"</b></td></tr></table></div>"+
-    '<div style="display:flex;gap:8px;margin-top:12px">'+(done?'<button class="pri" data-act="znfin">Terminer et enregistrer</button>':"")+'<button class="ghost" data-act="znundo">Annuler le dernier</button><button class="ghost" data-act="znclr">Recommencer</button></div>'}
-  h+="</div>";
+  var P=S.player,h="";
+  h+='<div class="card"><h2>Zones 6-9-12 ft · '+P+'</h2><div class="dim" style="font-size:12px;margin-bottom:8px">3 séries de 10 putts (6, 9 et 12 ft). 1 point par putt qui finit dans la zone ET passe entre les billes. Note sur 30.</div>'+
+  '<label class="dim" style="font-size:12px;display:block;margin-bottom:4px">Score total (sur 30)</label>'+
+  '<input id="zn-t" type="number" inputmode="numeric" min="0" max="30" step="1" placeholder="0 à 30" style="width:100%;font-size:32px;font-weight:700;text-align:center;padding:12px 8px;box-sizing:border-box">'+
+  '<button class="pri" data-act="znsave" style="width:100%;padding:14px;font-size:16px;margin-top:10px">Enregistrer le score</button></div>';
   var hist=items("zon","all").filter(function(x){return x.player==P}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
   if(hist.length){
-    if(hist.length>1)h+='<div class="card"><h2>Évolution · '+P+'</h2><div class="dim" style="font-size:12px;margin-bottom:4px">Score sur 30</div>'+chart([{name:"Score /30",color:"#c9a227",pts:hist.slice().reverse().map(function(x){return[ts(x.date),znSum(x.rows).tot]})}],{d:0})+"</div>";
-    h+='<div class="card sc"><h2>Tests enregistrés</h2><table><tr><th>Date</th><th>6 ft</th><th>9 ft</th><th>12 ft</th><th>Total</th><th></th></tr>'+hist.map(function(x){var q=znSum(x.rows);return"<tr><td>"+fd(x.date)+"</td><td>"+q.by[0]+"/"+ZN+"</td><td>"+q.by[1]+"/"+ZN+"</td><td>"+q.by[2]+"/"+ZN+"</td><td><b>"+q.tot+"/"+(ZN*3)+'</b></td><td><button class="x" data-act="delzon" data-v="'+x.id+'">✕</button></td></tr>'}).join("")+"</table></div>"}
+    var best=Math.max.apply(null,hist.map(znTot));
+    h+='<div class="card"><h2>Meilleur score · '+P+'</h2><div style="font-size:30px;font-weight:700">'+best+" / "+ZMAX+"</div></div>";
+    if(hist.length>1)h+='<div class="card"><h2>Évolution · '+P+'</h2><div class="dim" style="font-size:12px;margin-bottom:4px">Score sur 30</div>'+chart([{name:"Score /30",color:"#c9a227",pts:hist.slice().reverse().map(function(x){return[ts(x.date),znTot(x)]})}],{d:0})+"</div>";
+    h+='<div class="card sc"><h2>Tests enregistrés</h2><table><tr><th>Date</th><th>Score</th><th></th></tr>'+hist.map(function(x){return"<tr><td>"+fd(x.date)+"</td><td><b>"+znTot(x)+" / "+ZMAX+'</b></td><td><button class="x" data-act="delzon" data-v="'+x.id+'">✕</button></td></tr>'}).join("")+"</table></div>"}
   return h}
 /* ===== RÉSULTATS : tous les tests par secteur de jeu, par date ===== */
 var SEC2=[["all","Tous","#888"],["dep","Départ","#c9a227"],["app","Approche","#2f9bb5"],["wed","Wedges","#8fb878"],["put","Putting","#c46fb0"],["vit","Vitesse","#7f8fa6"]],TSEC={putting:"put",fers:"app",driver:"dep",wedging:"wed",autre:"app"};
 function resList(P){var o=[];
   items("drv","all").forEach(function(x){if(x.player!=P)return;var q=drvSum(x.rows);if(q)o.push({d:x.date,s:"dep",t:"Test départ · "+q.n+" drives",r:fmt(q.d,0)+" m · "+fmt(q.ang,1)+"° · "+fmt(q.pct,0)+"% couloir"})});
   items("wdg","all").forEach(function(x){if(x.player!=P)return;var q=wdgSum(x.rows);o.push({d:x.date,s:"wed",t:"Test wedges · "+q.n+" coups",r:"écart "+fmt(q.e,1)+" m · "+fmt(q.ok,0)+"% à moins de "+WOK+" m"})});
-  items("zon","all").forEach(function(x){if(x.player!=P)return;var q=znSum(x.rows);o.push({d:x.date,s:"put",t:"Test zones 6-9-12 ft",r:q.tot+" / "+(ZN*3)+" · "+q.by.join(" - ")})});
+  items("zon","all").forEach(function(x){if(x.player!=P)return;o.push({d:x.date,s:"put",t:"Test zones 6-9-12 ft",r:znTot(x)+" / "+ZMAX})});
   items("bpd","all").forEach(function(x){if(x.player!=P)return;o.push({d:x.date,s:"put",t:"Break Putting Drill · "+(BPD[x.dir]||""),r:bpT(x.sec*1000)})});
   items("putt","all").forEach(function(x){if(x.player!=P)return;var q=summP(x.rows);o.push({d:x.date,s:"put",t:x.test&&PT[x.test]?"Test putting "+PT[x.test].n:"Séance de putting",r:q.n+" putts · SG "+sg(q.sg)})});
   items("tests","all").forEach(function(x){if(x.player!=P)return;var n=(TESTS[x.type]||[x.type])[0];o.push({d:x.date,s:TSEC[x.type]||"app",t:"Fiche "+n.toLowerCase(),r:fmt(x.score,0)+"/"+x.max+" · "+fmt(x.score/x.max*100,0)+"%"+(x.note?" · "+x.note:"")})});
@@ -784,7 +780,7 @@ function notesV(){
 function themeCard(){var v=null;try{v=localStorage.getItem("gp_theme")}catch(e){}return'<div class="card"><h2>Apparence</h2>'+segH("theme",v||"auto",[["auto","Auto"],["light","Clair"],["dark","Sombre"]])+'<div class="dim" style="font-size:12px;margin-top:8px">Auto suit le réglage de l\'iPad (clair le jour, sombre le soir).</div></div>'}
 function dataV(){
   return synCard()+themeCard()+coachCodes()+'<div class="card"><h2>Sauvegarde</h2><p style="font-size:13px">Télécharge les données dans un fichier (les vidéos restent sur l\'appareil, elles ne sont pas incluses).</p><button class="pri" data-act="export">Exporter la sauvegarde</button></div>'+
-  '<div class="card"><h2>Importer</h2><p style="font-size:13px">Fichier de sauvegarde de cette application <b>ou</b> de l\'ancien dashboard (compétitions + vitesses). Les données existantes sont conservées, les doublons ignorés.</p><input type="file" id="imp"></div>'+'<div class="card"><h2>Calendriers 2027</h2><p style="font-size:13px">Charge les calendriers prévisionnels 2027 des 4 joueurs dans l\'onglet Calendrier (sans doublon si tu le refais).</p><button class="pri" data-act="loadcal">Charger les calendriers 2027</button></div>'+'<div class="card"><h2>Import par copier-coller</h2><div class="dim" style="font-size:11px;margin-bottom:6px">Version 47</div><p style="font-size:13px">Si le choix de fichier ne marche pas : copie tout le contenu du fichier de données, colle-le ici, puis valide.</p><textarea id="pastebox" placeholder="Colle ici le contenu du fichier…" style="margin-bottom:8px"></textarea><button class="pri" data-act="paste">Importer le texte collé</button></div>'
+  '<div class="card"><h2>Importer</h2><p style="font-size:13px">Fichier de sauvegarde de cette application <b>ou</b> de l\'ancien dashboard (compétitions + vitesses). Les données existantes sont conservées, les doublons ignorés.</p><input type="file" id="imp"></div>'+'<div class="card"><h2>Calendriers 2027</h2><p style="font-size:13px">Charge les calendriers prévisionnels 2027 des 4 joueurs dans l\'onglet Calendrier (sans doublon si tu le refais).</p><button class="pri" data-act="loadcal">Charger les calendriers 2027</button></div>'+'<div class="card"><h2>Import par copier-coller</h2><div class="dim" style="font-size:11px;margin-bottom:6px">Version 48</div><p style="font-size:13px">Si le choix de fichier ne marche pas : copie tout le contenu du fichier de données, colle-le ici, puis valide.</p><textarea id="pastebox" placeholder="Colle ici le contenu du fichier…" style="margin-bottom:8px"></textarea><button class="pri" data-act="paste">Importer le texte collé</button></div>'
 }
 function render(){
   var a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.closest("form")&&!pending){pending=true;return}
@@ -840,8 +836,7 @@ delputt:function(e){save("putt","all",items("putt","all").filter(function(x){ret
 bpgo:function(){S.bp=S.bp||loadBp();if(!S.bp.run){S.bp.run=1;S.bp.t0=Date.now();saveBp()}},bpstop:function(){S.bp=S.bp||loadBp();S.bp.acc=bpMs();S.bp.run=0;saveBp()},bpreset:function(){S.bp={acc:0,t0:0,run:0};saveBp()},bpdir:function(e){S.bpd=e.v},
 bpsave:function(){S.bp=S.bp||loadBp();var ms=bpMs();if(ms<3000){S.msg="Lance le chrono et arrête-le quand les 6 putts sont réussis.";return}if(!S.bpd){S.msg="Choisis le sens du putt (gauche → droite ou droite → gauche).";return}var P=S.player,sec=Math.round(ms/1000),dir=S.bpd;S.bp={acc:0,t0:0,run:0};saveBp();S.bpd=null;save("bpd","all",items("bpd","all").concat([{id:uid(),player:P,date:new Date().toISOString().slice(0,10),dir:dir,sec:sec}]));S.msg="Temps enregistré ("+P+") : "+bpT(sec*1000)+"."},
 delbpd:function(e){save("bpd","all",items("bpd","all").filter(function(x){return x.id!=e.v}))},
-znadd:function(e){S.zn=S.zn||loadZn();if(S.zn.length<ZN*3){S.zn.push(+e.v?1:0);saveZn()}},znundo:function(){S.zn=S.zn||loadZn();S.zn.pop();saveZn()},znclr:function(){S.zn=[];saveZn()},
-znfin:function(){S.zn=S.zn||loadZn();if(S.zn.length<ZN*3)return;var P=S.player,rows=S.zn.slice();S.zn=[];saveZn();save("zon","all",items("zon","all").concat([{id:uid(),player:P,date:new Date().toISOString().slice(0,10),rows:rows}]));S.msg="Test zones enregistré ("+P+") : "+znSum(rows).tot+" / "+(ZN*3)+"."},
+znsave:function(){var el=$("#zn-t"),v=el?el.value.trim():"",n=Number(v);if(v===""||!isFinite(n)||n%1||n<0||n>ZMAX){S.msg="Entre un score entier entre 0 et 30.";return}var P=S.player;save("zon","all",items("zon","all").concat([{id:uid(),player:P,date:new Date().toISOString().slice(0,10),tot:n}]));S.msg="Score enregistré ("+P+") : "+n+" / "+ZMAX+"."},
 delzon:function(e){save("zon","all",items("zon","all").filter(function(x){return x.id!=e.v}))},
 mseg:function(e){S.mes=e.v},rf:function(e){S.rf=e.v},radm:function(e){S.rad=e.v},theme:function(e){try{if(e.v=="auto")localStorage.removeItem("gp_theme");else localStorage.setItem("gp_theme",e.v)}catch(x){}applyTheme()},jseg:function(e){S.jr=e.v},fab:function(){S.fab=S.fab?null:(S.fk||"speed")},fabx:function(e){if(e.el.classList.contains("sheetbg")){if(e.ev.target!==e.el)return 1;S.fab=null}else return 1},fabpl:function(e){S.player=e.v},fabk:function(e){if(e.v=="vid"){S.fab=null;S.tab="vid";S.vadd=true;S.anim=1;window.scrollTo(0,0);return}S.fab=S.fk=e.v},
 sync:function(){if(!tok()){S.tab="data";S.anim=1;window.scrollTo(0,0);return}syncNow();return 1},
